@@ -1,0 +1,3 @@
+- [Vite proxy + cookie auth](vite-proxy-cookie-auth.md) — React+Vite apps need Vite proxy for /api to make cookies work; customFetch needs credentials:"include"
+- [Auth guard pattern](auth-guard-pattern.md) — avoid <Redirect> inside render for auth guards; use useEffect+navigate to prevent infinite re-render loops
+- [CSS import order](css-import-order.md) — @import url() for Google Fonts must come before @import "tailwindcss" or PostCSS errors

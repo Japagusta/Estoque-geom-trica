@@ -1,0 +1,183 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Inter+Tight:wght@400;500;600;700;800;900&display=swap');
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--popover-foreground));
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+  --color-destructive: hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+  --color-sidebar: hsl(var(--sidebar));
+  --color-sidebar-foreground: hsl(var(--sidebar-foreground));
+  --color-sidebar-border: hsl(var(--sidebar-border));
+  --color-sidebar-primary: hsl(var(--sidebar-primary));
+  --color-sidebar-primary-foreground: hsl(var(--sidebar-primary-foreground));
+  --font-sans: 'Inter', sans-serif;
+  --font-display: 'Inter Tight', sans-serif;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --color-geo-bg: #07111B;
+  --color-geo-bg2: #0B1724;
+  --color-geo-card: #102030;
+  --color-geo-blue: #14D8FF;
+  --color-geo-blue2: #5CE1E6;
+  --color-geo-green: #23C16B;
+  --color-geo-yellow: #FFB547;
+  --color-geo-red: #FF5C72;
+  --color-geo-text: #FFFFFF;
+  --color-geo-muted: #A7B4C2;
+}
+
+:root {
+  --radius: 0.75rem;
+  --background: 209 53% 7%;
+  --foreground: 0 0% 100%;
+  --card: 211 52% 12%;
+  --card-foreground: 0 0% 100%;
+  --popover: 211 52% 12%;
+  --popover-foreground: 0 0% 100%;
+  --primary: 191 100% 54%;
+  --primary-foreground: 209 53% 7%;
+  --secondary: 213 45% 17%;
+  --secondary-foreground: 0 0% 100%;
+  --muted: 213 40% 16%;
+  --muted-foreground: 210 20% 65%;
+  --accent: 191 100% 54%;
+  --accent-foreground: 209 53% 7%;
+  --destructive: 352 100% 68%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 213 40% 18%;
+  --input: 213 40% 16%;
+  --ring: 191 100% 54%;
+  --sidebar: 209 60% 9%;
+  --sidebar-foreground: 0 0% 100%;
+  --sidebar-border: 213 40% 18%;
+  --sidebar-primary: 191 100% 54%;
+  --sidebar-primary-foreground: 209 53% 7%;
+}
+
+@layer base {
+  * {
+    @apply border-border box-border;
+  }
+  html {
+    height: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply antialiased text-foreground;
+    font-family: 'Inter', sans-serif;
+    background-color: #07111B;
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+}
+
+@layer utilities {
+  .font-display {
+    font-family: 'Inter Tight', sans-serif;
+  }
+
+  .glass {
+    background: rgba(16, 32, 48, 0.6);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(20, 216, 255, 0.08);
+  }
+
+  .glass-strong {
+    background: rgba(16, 32, 48, 0.8);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border: 1px solid rgba(20, 216, 255, 0.12);
+  }
+
+  .glow-blue {
+    box-shadow: 0 0 20px rgba(20, 216, 255, 0.15), 0 0 40px rgba(20, 216, 255, 0.05);
+  }
+
+  .glow-blue-strong {
+    box-shadow: 0 0 30px rgba(20, 216, 255, 0.3), 0 0 60px rgba(20, 216, 255, 0.1);
+  }
+
+  .text-geo-blue { color: #14D8FF; }
+  .text-geo-blue2 { color: #5CE1E6; }
+  .text-geo-yellow { color: #FFB547; }
+  .text-geo-green { color: #23C16B; }
+  .text-geo-red { color: #FF5C72; }
+  .text-geo-muted { color: #A7B4C2; }
+  .bg-geo-bg { background-color: #07111B; }
+  .bg-geo-bg2 { background-color: #0B1724; }
+  .bg-geo-card { background-color: #102030; }
+  .border-geo-blue { border-color: rgba(20, 216, 255, 0.2); }
+
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+
+  input[type="search"]::-webkit-search-cancel-button {
+    @apply hidden;
+  }
+}
+
+/* Geometric floating animation */
+@keyframes float {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  33% { transform: translateY(-10px) rotate(1deg); }
+  66% { transform: translateY(-5px) rotate(-1deg); }
+}
+
+@keyframes pulse-glow {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 1; }
+}
+
+@keyframes spin-slow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes gradient-shift {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+.animate-float {
+  animation: float 6s ease-in-out infinite;
+}
+
+.animate-float-slow {
+  animation: float 9s ease-in-out infinite;
+}
+
+.animate-pulse-glow {
+  animation: pulse-glow 3s ease-in-out infinite;
+}
+
+.animate-spin-slow {
+  animation: spin-slow 20s linear infinite;
+}

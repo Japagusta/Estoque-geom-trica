@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Geométrica Stock Pro"
+version = "1.0.0"
+id = "artifacts/geometrica-stock"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 24977
+
+[services.development]
+run = "pnpm --filter @workspace/geometrica-stock run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/geometrica-stock", "run", "build" ]
+publicDir = "artifacts/geometrica-stock/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "24977"
+BASE_PATH = "/"
