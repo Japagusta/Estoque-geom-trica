@@ -77,6 +77,7 @@ router.use("/uploads", async (req, res, next) => {
       ".gif": "image/gif",
     };
     res.setHeader("Content-Type", mimeTypes[ext] || "application/octet-stream");
+    res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
     res.send(data);
   } catch {
     res.status(404).json({ error: "Not found" });

@@ -2,66 +2,128 @@ import { motion } from "framer-motion";
 import { Layout } from "@/components/Layout";
 import { AnimatedCounter } from "@/components/AnimatedCounter";
 import { StatusBadge } from "@/components/StatusBadge";
-import { ParallaxBg } from "@/components/ParallaxBg";
 import {
   useGetDashboardMetrics,
   useGetRecentActivity,
   useGetTopProducts,
 } from "@workspace/api-client-react";
-import { formatDate, formatCurrency } from "@/lib/utils";
+import { formatCurrency } from "@/lib/utils";
 import {
-  Package, AlertTriangle, TrendingUp, DollarSign, ArrowUpRight, ArrowDownRight
+  Package, AlertTriangle, Activity, DollarSign,
+  ArrowUpRight, ArrowDownRight, ChevronRight
 } from "lucide-react";
 import { Link } from "wouter";
 
-const cardVariants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: (i: number) => ({
-    opacity: 1, y: 0,
-    transition: { delay: i * 0.07, duration: 0.5, ease: [0.23, 1, 0.32, 1] }
-  }),
+const COLORS = {
+  blue: "#14D8FF",
+  red: "#FF5C72",
+  yellow: "#FFB547",
+  green: "#23C16B",
+  muted: "#8A9BB0",
 };
 
-function MetricCard({
-  icon: Icon, label, value, sub, color, index, prefix, suffix, formatter
+function StatCard({
+  icon: Icon, label, value, accent, index, formatter, badge,
 }: {
-  icon: any; label: string; value: number; sub?: string;
-  color: string; index: number; prefix?: string; suffix?: string;
-  formatter?: (n: number) => string;
+  icon: any; label: string; value: number; accent: string; index: number;
+  formatter?: (n: number) => string; badge?: string;
 }) {
   return (
     <motion.div
-      custom={index}
-      variants={cardVariants}
-      initial="hidden"
-      animate="visible"
-      whileHover={{ y: -3, scale: 1.01 }}
+      initial={{ opacity: 0, y: 18 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: index * 0.06, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+      whileHover={{ y: -2 }}
+      className="relative overflow-hidden"
       style={{
-        background: "rgba(16,32,48,0.7)",
-        backdropFilter: "blur(16px)",
-        border: `1px solid ${color}20`,
+        background: "rgba(255,255,255,0.025)",
+        border: `1px solid ${accent}18`,
         borderRadius: "16px",
         padding: "20px",
-        boxShadow: `0 4px 24px rgba(0,0,0,0.2), 0 0 20px ${color}08`,
-        cursor: "default",
-        transition: "box-shadow 0.2s",
       }}
     >
-      <div className="flex items-start justify-between mb-4">
+      {/* Accent corner */}
+      <div
+        className="absolute top-0 right-0 w-24 h-24 rounded-full"
+        style={{
+          background: `radial-gradient(circle at top right, ${accent}10 0%, transparent 70%)`,
+          transform: "translate(30%, -30%)",
+        }}
+      />
+
+      <div className="relative">
+        <div className="flex items-center justify-between mb-4">
+          <div
+            className="w-9 h-9 rounded-xl flex items-center justify-center"
+            style={{ background: `${accent}12`, border: `1px solid ${accent}20` }}
+          >
+            <Icon size={16} style={{ color: accent }} />
+          </div>
+          {badge && (
+            <span
+              className="text-xs font-semibold px-2 py-0.5 rounded-full"
+              style={{ color: accent, background: `${accent}10`, border: `1px solid ${accent}18` }}
+            >
+              {badge}
+            </span>
+          )}
+        </div>
+
         <div
-          className="w-10 h-10 rounded-xl flex items-center justify-center"
-          style={{ background: `${color}15`, border: `1px solid ${color}25` }}
+          className="font-display font-bold mb-1"
+          style={{ fontSize: "24px", color: "#fff", lineHeight: 1.1 }}
         >
-          <Icon size={18} style={{ color }} />
+          <AnimatedCounter value={value} formatter={formatter} />
         </div>
-        <div className="text-xs font-semibold px-2 py-1 rounded-full" style={{ color, background: `${color}12` }}>
-          {sub}
+        <div className="text-xs font-medium" style={{ color: COLORS.muted }}>
+          {label}
         </div>
       </div>
-      <div className="font-display font-bold text-2xl text-white mb-1">
-        <AnimatedCounter value={value} prefix={prefix} suffix={suffix} formatter={formatter} />
-      </div>
-      <div className="text-xs font-medium" style={{ color: "#A7B4C2" }}>{label}</div>
+    </motion.div>
+  );
+}
+
+function SectionHeader({ title, linkTo, linkLabel }: { title: string; linkTo?: string; linkLabel?: string }) {
+  return (
+    <div
+      className="flex items-center justify-between px-5 py-4"
+      style={{ borderBottom: "1px solid rgba(255,255,255,0.05)" }}
+    >
+      <h2
+        className="font-display font-semibold text-white"
+        style={{ fontSize: "13px", letterSpacing: "0.01em" }}
+      >
+        {title}
+      </h2>
+      {linkTo && (
+        <Link href={linkTo}>
+          <span
+            className="flex items-center gap-1 text-xs cursor-pointer transition-opacity hover:opacity-80"
+            style={{ color: COLORS.blue }}
+          >
+            {linkLabel}
+            <ChevronRight size={12} />
+          </span>
+        </Link>
+      )}
+    </div>
+  );
+}
+
+function PanelCard({ children, delay = 0 }: { children: React.ReactNode; delay?: number }) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: 0.3 + delay, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+      style={{
+        background: "rgba(255,255,255,0.02)",
+        border: "1px solid rgba(255,255,255,0.06)",
+        borderRadius: "16px",
+        overflow: "hidden",
+      }}
+    >
+      {children}
     </motion.div>
   );
 }
@@ -71,228 +133,237 @@ export default function Dashboard() {
   const { data: activity } = useGetRecentActivity({ limit: 8 });
   const { data: topProducts } = useGetTopProducts();
 
+  const now = new Date();
+  const greeting = now.getHours() < 12 ? "Bom dia" : now.getHours() < 18 ? "Boa tarde" : "Boa noite";
+
   return (
     <Layout>
-      <div className="relative min-h-screen" style={{ background: "#07111B" }}>
-        <ParallaxBg />
-        <div className="relative z-10 px-4 lg:px-8 pt-8 pb-8 max-w-6xl mx-auto">
-
-          {/* Header */}
-          <motion.div
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            className="mb-8 flex items-center gap-4"
+      <div
+        className="min-h-screen px-4 lg:px-8 pt-6 pb-10 max-w-6xl mx-auto"
+        style={{ color: "#fff" }}
+      >
+        {/* ── Page header ── */}
+        <motion.div
+          initial={{ opacity: 0, y: -12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6 }}
+          className="mb-8"
+        >
+          <div
+            className="text-xs font-bold tracking-widest uppercase mb-1"
+            style={{ color: COLORS.blue, letterSpacing: "0.18em" }}
           >
-            <motion.img
-              src="/logo.png"
-              alt="Geométrica"
-              className="h-10 hidden lg:block"
-              animate={{ y: [0, -4, 0] }}
-              transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
-              style={{ filter: "drop-shadow(0 0 12px rgba(20,216,255,0.3))", objectFit: "contain" }}
-            />
-            <div>
-              <h1 className="font-display font-bold text-2xl lg:text-3xl text-white">
-                Centro de Comando
-              </h1>
-              <p className="text-sm" style={{ color: "#A7B4C2" }}>
-                Visão geral do estoque em tempo real
-              </p>
-            </div>
-          </motion.div>
-
-          {/* Metrics grid */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-            <MetricCard
-              index={0} icon={Package} label="Total de Produtos" color="#14D8FF"
-              value={metrics?.totalProducts ?? 0} sub="Cadastrados"
-            />
-            <MetricCard
-              index={1} icon={AlertTriangle} label="Produtos Críticos" color="#FF5C72"
-              value={(metrics?.criticalProducts ?? 0) + (metrics?.emptyProducts ?? 0)} sub="Atenção"
-            />
-            <MetricCard
-              index={2} icon={TrendingUp} label="Movimentações (7d)" color="#FFB547"
-              value={metrics?.recentChanges ?? 0} sub="Registros"
-            />
-            <MetricCard
-              index={3} icon={DollarSign} label="Valor em Estoque" color="#23C16B"
-              value={metrics?.totalValue ?? 0}
-              formatter={(n) => formatCurrency(n)}
-            />
+            {greeting}
           </div>
+          <h1
+            className="font-display font-bold text-white"
+            style={{ fontSize: "clamp(20px, 4vw, 28px)", lineHeight: 1.15 }}
+          >
+            Centro de Comando
+          </h1>
+          <p className="mt-1 text-sm" style={{ color: COLORS.muted }}>
+            Visão geral do estoque em tempo real
+          </p>
+        </motion.div>
 
-          {/* Status breakdown */}
-          {metrics && (
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.35, duration: 0.5 }}
-              className="mb-8 p-5"
-              style={{
-                background: "rgba(16,32,48,0.6)",
-                backdropFilter: "blur(16px)",
-                border: "1px solid rgba(20,216,255,0.08)",
-                borderRadius: "16px",
-              }}
-            >
-              <h2 className="font-display font-semibold text-white mb-4 text-sm">Status do Estoque</h2>
-              <div className="grid grid-cols-4 gap-3">
-                {[
-                  { label: "Saudável", value: metrics.healthyProducts, color: "#23C16B" },
-                  { label: "Médio", value: metrics.mediumProducts, color: "#FFB547" },
-                  { label: "Crítico", value: metrics.criticalProducts, color: "#FF5C72" },
-                  { label: "Zerado", value: metrics.emptyProducts, color: "#A7B4C2" },
-                ].map((s) => (
-                  <div key={s.label} className="text-center">
+        {/* ── Metric cards ── */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+          <StatCard
+            index={0} icon={Package} label="Total de Produtos" accent={COLORS.blue}
+            value={metrics?.totalProducts ?? 0} badge="Cadastros"
+          />
+          <StatCard
+            index={1} icon={AlertTriangle} label="Requerem Atenção" accent={COLORS.red}
+            value={(metrics?.criticalProducts ?? 0) + (metrics?.emptyProducts ?? 0)} badge="Alertas"
+          />
+          <StatCard
+            index={2} icon={Activity} label="Movimentações (7d)" accent={COLORS.yellow}
+            value={metrics?.recentChanges ?? 0} badge="Registros"
+          />
+          <StatCard
+            index={3} icon={DollarSign} label="Valor em Estoque" accent={COLORS.green}
+            value={metrics?.totalValue ?? 0}
+            formatter={(n) => formatCurrency(n)}
+          />
+        </div>
+
+        {/* ── Stock status breakdown ── */}
+        {metrics && (
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.28, duration: 0.5 }}
+            className="mb-6 p-5"
+            style={{
+              background: "rgba(255,255,255,0.02)",
+              border: "1px solid rgba(255,255,255,0.06)",
+              borderRadius: "16px",
+            }}
+          >
+            <div className="flex items-center justify-between mb-4">
+              <h2
+                className="font-display font-semibold text-white"
+                style={{ fontSize: "13px" }}
+              >
+                Distribuição do Estoque
+              </h2>
+              <span className="text-xs" style={{ color: COLORS.muted }}>
+                {metrics.totalProducts} produtos
+              </span>
+            </div>
+
+            <div className="grid grid-cols-4 gap-2">
+              {[
+                { label: "Saudável", value: metrics.healthyProducts, color: COLORS.green },
+                { label: "Médio", value: metrics.mediumProducts, color: COLORS.yellow },
+                { label: "Crítico", value: metrics.criticalProducts, color: COLORS.red },
+                { label: "Zerado", value: metrics.emptyProducts, color: COLORS.muted },
+              ].map((s) => {
+                const pct = metrics.totalProducts > 0
+                  ? Math.round((s.value / metrics.totalProducts) * 100)
+                  : 0;
+                return (
+                  <div key={s.label}>
                     <div
-                      className="font-display font-bold text-xl mb-1"
+                      className="font-display font-bold text-xl mb-0.5"
                       style={{ color: s.color }}
                     >
                       <AnimatedCounter value={s.value} />
                     </div>
-                    <div className="text-xs" style={{ color: "#A7B4C2" }}>{s.label}</div>
+                    <div className="text-xs mb-2" style={{ color: COLORS.muted }}>{s.label}</div>
                     <div
-                      className="mt-2 h-1 rounded-full mx-auto"
-                      style={{
-                        background: s.color,
-                        width: metrics.totalProducts > 0
-                          ? `${Math.max(8, (s.value / metrics.totalProducts) * 100)}%`
-                          : "8%",
-                        opacity: 0.6,
-                        transition: "width 1s ease",
-                      }}
-                    />
+                      className="h-1 rounded-full"
+                      style={{ background: "rgba(255,255,255,0.06)" }}
+                    >
+                      <motion.div
+                        initial={{ width: 0 }}
+                        animate={{ width: `${Math.max(pct, s.value > 0 ? 6 : 0)}%` }}
+                        transition={{ delay: 0.5, duration: 0.8, ease: "easeOut" }}
+                        className="h-full rounded-full"
+                        style={{ background: s.color, opacity: 0.7 }}
+                      />
+                    </div>
                   </div>
-                ))}
-              </div>
-            </motion.div>
-          )}
+                );
+              })}
+            </div>
+          </motion.div>
+        )}
 
-          <div className="grid lg:grid-cols-2 gap-6">
-            {/* Recent activity */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.4, duration: 0.5 }}
-              style={{
-                background: "rgba(16,32,48,0.6)",
-                backdropFilter: "blur(16px)",
-                border: "1px solid rgba(20,216,255,0.08)",
-                borderRadius: "16px",
-                overflow: "hidden",
-              }}
-            >
-              <div className="px-5 pt-5 pb-4 flex items-center justify-between" style={{ borderBottom: "1px solid rgba(20,216,255,0.06)" }}>
-                <h2 className="font-display font-semibold text-white text-sm">Atividade Recente</h2>
-                <Link href="/audit">
-                  <span className="text-xs cursor-pointer hover:underline" style={{ color: "#14D8FF" }}>Ver tudo</span>
-                </Link>
-              </div>
-              <div className="divide-y" style={{ borderColor: "rgba(20,216,255,0.05)" }}>
-                {!activity || activity.length === 0 ? (
-                  <div className="px-5 py-8 text-center text-sm" style={{ color: "#A7B4C2" }}>
+        {/* ── Panels ── */}
+        <div className="grid lg:grid-cols-2 gap-4">
+          {/* Recent activity */}
+          <PanelCard delay={0}>
+            <SectionHeader title="Atividade Recente" linkTo="/audit" linkLabel="Ver tudo" />
+            <div>
+              {!activity || activity.length === 0 ? (
+                <div className="px-5 py-10 text-center">
+                  <Activity size={28} style={{ color: COLORS.muted, opacity: 0.4, margin: "0 auto 8px" }} />
+                  <p className="text-sm" style={{ color: COLORS.muted }}>
                     Nenhuma movimentação registrada
-                  </div>
-                ) : (
-                  activity.map((entry, i) => {
-                    const increased = entry.newQuantity > entry.previousQuantity;
-                    const diff = entry.newQuantity - entry.previousQuantity;
-                    return (
-                      <motion.div
-                        key={entry.id}
-                        initial={{ opacity: 0, x: -10 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ delay: 0.5 + i * 0.04 }}
-                        className="px-5 py-3 flex items-center gap-3"
+                  </p>
+                </div>
+              ) : (
+                activity.map((entry, i) => {
+                  const increased = entry.newQuantity > entry.previousQuantity;
+                  const diff = entry.newQuantity - entry.previousQuantity;
+                  return (
+                    <motion.div
+                      key={entry.id}
+                      initial={{ opacity: 0, x: -8 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: 0.45 + i * 0.04 }}
+                      className="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-white/[0.02]"
+                      style={{ borderBottom: "1px solid rgba(255,255,255,0.04)" }}
+                    >
+                      <div
+                        className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0"
+                        style={{
+                          background: increased ? "rgba(35,193,107,0.1)" : "rgba(255,92,114,0.1)",
+                          border: `1px solid ${increased ? "rgba(35,193,107,0.2)" : "rgba(255,92,114,0.2)"}`,
+                        }}
                       >
-                        <div
-                          className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0"
-                          style={{
-                            background: increased ? "rgba(35,193,107,0.12)" : "rgba(255,92,114,0.12)",
-                            border: `1px solid ${increased ? "rgba(35,193,107,0.2)" : "rgba(255,92,114,0.2)"}`,
-                          }}
-                        >
-                          {increased
-                            ? <ArrowUpRight size={14} style={{ color: "#23C16B" }} />
-                            : <ArrowDownRight size={14} style={{ color: "#FF5C72" }} />
-                          }
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="text-sm font-medium text-white truncate">{entry.productName}</div>
-                          <div className="text-xs" style={{ color: "#A7B4C2" }}>
-                            {entry.previousQuantity} → {entry.newQuantity} un.
-                            <span className="ml-1 font-semibold" style={{ color: increased ? "#23C16B" : "#FF5C72" }}>
-                              ({increased ? "+" : ""}{diff})
-                            </span>
-                          </div>
-                        </div>
-                        <div className="text-xs flex-shrink-0" style={{ color: "#A7B4C2" }}>
-                          {new Date(entry.createdAt).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })}
-                        </div>
-                      </motion.div>
-                    );
-                  })
-                )}
-              </div>
-            </motion.div>
-
-            {/* Top products */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.45, duration: 0.5 }}
-              style={{
-                background: "rgba(16,32,48,0.6)",
-                backdropFilter: "blur(16px)",
-                border: "1px solid rgba(20,216,255,0.08)",
-                borderRadius: "16px",
-                overflow: "hidden",
-              }}
-            >
-              <div className="px-5 pt-5 pb-4 flex items-center justify-between" style={{ borderBottom: "1px solid rgba(20,216,255,0.06)" }}>
-                <h2 className="font-display font-semibold text-white text-sm">Mais Movimentados</h2>
-                <Link href="/products">
-                  <span className="text-xs cursor-pointer hover:underline" style={{ color: "#14D8FF" }}>Ver produtos</span>
-                </Link>
-              </div>
-              <div className="divide-y" style={{ borderColor: "rgba(20,216,255,0.05)" }}>
-                {!topProducts || topProducts.length === 0 ? (
-                  <div className="px-5 py-8 text-center text-sm" style={{ color: "#A7B4C2" }}>
-                    Sem dados de movimentação ainda
-                  </div>
-                ) : (
-                  topProducts.slice(0, 6).map((product, i) => (
-                    <Link key={product.id} href={`/products/${product.id}`}>
-                      <motion.div
-                        initial={{ opacity: 0, x: 10 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ delay: 0.55 + i * 0.04 }}
-                        className="px-5 py-3 flex items-center gap-3 cursor-pointer hover:bg-white/5 transition-colors"
-                      >
-                        <div className="text-sm font-bold w-5 text-center" style={{ color: "#14D8FF" }}>
-                          {i + 1}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="text-sm font-medium text-white truncate">{product.name}</div>
-                          <div className="text-xs" style={{ color: "#A7B4C2" }}>
-                            {product.code} · {product.quantity} un.
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <StatusBadge status={product.status ?? "empty"} />
-                          <span className="text-xs font-semibold" style={{ color: "#FFB547" }}>
-                            {product.movements}×
+                        {increased
+                          ? <ArrowUpRight size={13} style={{ color: COLORS.green }} />
+                          : <ArrowDownRight size={13} style={{ color: COLORS.red }} />
+                        }
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="text-sm font-medium text-white truncate">{entry.productName}</div>
+                        <div className="text-xs mt-0.5" style={{ color: COLORS.muted }}>
+                          {entry.previousQuantity} → {entry.newQuantity} un.{" "}
+                          <span
+                            className="font-semibold"
+                            style={{ color: increased ? COLORS.green : COLORS.red }}
+                          >
+                            ({increased ? "+" : ""}{diff})
                           </span>
                         </div>
-                      </motion.div>
-                    </Link>
-                  ))
-                )}
-              </div>
-            </motion.div>
-          </div>
+                      </div>
+                      <div
+                        className="text-xs flex-shrink-0 tabular-nums"
+                        style={{ color: "rgba(138,155,176,0.6)" }}
+                      >
+                        {new Date(entry.createdAt).toLocaleDateString("pt-BR", {
+                          day: "2-digit",
+                          month: "short",
+                        })}
+                      </div>
+                    </motion.div>
+                  );
+                })
+              )}
+            </div>
+          </PanelCard>
+
+          {/* Top products */}
+          <PanelCard delay={0.05}>
+            <SectionHeader title="Mais Movimentados" linkTo="/products" linkLabel="Ver produtos" />
+            <div>
+              {!topProducts || topProducts.length === 0 ? (
+                <div className="px-5 py-10 text-center">
+                  <Package size={28} style={{ color: COLORS.muted, opacity: 0.4, margin: "0 auto 8px" }} />
+                  <p className="text-sm" style={{ color: COLORS.muted }}>
+                    Sem dados de movimentação ainda
+                  </p>
+                </div>
+              ) : (
+                topProducts.slice(0, 6).map((product, i) => (
+                  <Link key={product.id} href={`/products/${product.id}`}>
+                    <motion.div
+                      initial={{ opacity: 0, x: 8 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: 0.5 + i * 0.04 }}
+                      className="flex items-center gap-3 px-5 py-3 cursor-pointer transition-colors hover:bg-white/[0.03]"
+                      style={{ borderBottom: "1px solid rgba(255,255,255,0.04)" }}
+                    >
+                      <div
+                        className="w-6 text-center font-display font-bold text-sm flex-shrink-0"
+                        style={{ color: i < 3 ? COLORS.blue : COLORS.muted, opacity: i < 3 ? 1 : 0.5 }}
+                      >
+                        {i + 1}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="text-sm font-medium text-white truncate">{product.name}</div>
+                        <div className="text-xs mt-0.5" style={{ color: COLORS.muted }}>
+                          {product.code} · {product.quantity} un.
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 flex-shrink-0">
+                        <StatusBadge status={product.status ?? "empty"} />
+                        <span
+                          className="text-xs font-bold tabular-nums"
+                          style={{ color: COLORS.yellow }}
+                        >
+                          {product.movements}×
+                        </span>
+                      </div>
+                    </motion.div>
+                  </Link>
+                ))
+              )}
+            </div>
+          </PanelCard>
         </div>
       </div>
     </Layout>

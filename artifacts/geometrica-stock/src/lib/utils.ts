@@ -49,3 +49,47 @@ export function fileToBase64(file: File): Promise<string> {
     reader.readAsDataURL(file);
   });
 }
+
+/**
+ * Compresses an image file to JPEG, resizing to maxPx on the longest side.
+ * Returns base64 data URL. Safe for mobile (canvas-based).
+ */
+export function compressImage(
+  file: File,
+  maxPx = 1600,
+  quality = 0.82
+): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Falha ao ler arquivo"));
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("Arquivo inválido ou corrompido"));
+      img.onload = () => {
+        try {
+          let { width, height } = img;
+          if (width > maxPx || height > maxPx) {
+            if (width >= height) {
+              height = Math.round((height / width) * maxPx);
+              width = maxPx;
+            } else {
+              width = Math.round((width / height) * maxPx);
+              height = maxPx;
+            }
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext("2d");
+          if (!ctx) { reject(new Error("Canvas não disponível")); return; }
+          ctx.drawImage(img, 0, 0, width, height);
+          resolve(canvas.toDataURL("image/jpeg", quality));
+        } catch (err) {
+          reject(err);
+        }
+      };
+      img.src = ev.target!.result as string;
+    };
+    reader.readAsDataURL(file);
+  });
+}
