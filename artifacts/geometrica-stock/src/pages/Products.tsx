@@ -3,15 +3,16 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Layout } from "@/components/Layout";
 import { StatusBadge } from "@/components/StatusBadge";
 import { useListProducts, useListCategories } from "@workspace/api-client-react";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, formatQuantityDisplay, getQuantityTypeLabel, getQuantityTypeBadgeColor } from "@/lib/utils";
 import { Link } from "wouter";
 import {
   Search, Grid3X3, List, Eye, Plus, Package, ChevronRight,
-  Filter, X
+  Filter, Hash, AlignLeft, Layers
 } from "lucide-react";
 
 type ViewMode = "grid" | "list" | "conference";
-type StatusFilter = "" | "healthy" | "medium" | "critical" | "empty";
+type StatusFilter = "" | "healthy" | "medium" | "critical" | "empty" | "approximate";
+type QTypeFilter = "" | "unit" | "approximate" | "pallet";
 
 const STATUS_OPTIONS: { value: StatusFilter; label: string }[] = [
   { value: "", label: "Todos" },
@@ -19,12 +20,48 @@ const STATUS_OPTIONS: { value: StatusFilter; label: string }[] = [
   { value: "medium", label: "Médio" },
   { value: "critical", label: "Crítico" },
   { value: "empty", label: "Zerado" },
+  { value: "approximate", label: "Aproximado" },
 ];
+
+const QTYPE_OPTIONS: { value: QTypeFilter; label: string; icon?: React.FC<any> }[] = [
+  { value: "", label: "Todos" },
+  { value: "unit", label: "Unidade", icon: Hash },
+  { value: "approximate", label: "Aproximado", icon: AlignLeft },
+  { value: "pallet", label: "Pallet", icon: Layers },
+];
+
+function QTypeBadge({ type }: { type: string }) {
+  const color = getQuantityTypeBadgeColor(type);
+  const label = getQuantityTypeLabel(type);
+  const Icon = type === "unit" ? Hash : type === "approximate" ? AlignLeft : Layers;
+  return (
+    <span
+      style={{
+        fontSize: "9px",
+        fontWeight: 700,
+        letterSpacing: "0.05em",
+        textTransform: "uppercase",
+        color,
+        background: `${color}18`,
+        border: `1px solid ${color}35`,
+        borderRadius: "999px",
+        padding: "2px 7px",
+        display: "inline-flex",
+        alignItems: "center",
+        gap: "3px",
+      }}
+    >
+      <Icon size={9} />
+      {label}
+    </span>
+  );
+}
 
 export default function Products() {
   const [search, setSearch] = useState("");
   const [viewMode, setViewMode] = useState<ViewMode>("grid");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("");
+  const [qtypeFilter, setQtypeFilter] = useState<QTypeFilter>("");
   const [categoryFilter, setCategoryFilter] = useState<number | "">("");
   const [showFilters, setShowFilters] = useState(false);
 
@@ -46,8 +83,13 @@ export default function Products() {
     if (categoryFilter) {
       list = list.filter((p) => p.categoryId === categoryFilter);
     }
+    if (qtypeFilter) {
+      list = list.filter((p) => ((p as any).quantityType ?? "unit") === qtypeFilter);
+    }
     return list;
-  }, [allProducts, search, categoryFilter]);
+  }, [allProducts, search, categoryFilter, qtypeFilter]);
+
+  const activeFilterCount = [statusFilter, qtypeFilter, categoryFilter !== "" ? "cat" : ""].filter(Boolean).length;
 
   const ViewBtn = ({ mode, icon: Icon, label }: { mode: ViewMode; icon: any; label: string }) => (
     <button
@@ -62,6 +104,15 @@ export default function Products() {
       <Icon size={14} /><span className="hidden sm:inline">{label}</span>
     </button>
   );
+
+  function getQtyDisplay(p: any): string {
+    return formatQuantityDisplay(
+      (p as any).quantityType,
+      p.quantity,
+      (p as any).quantityText,
+      (p as any).quantityDecimal,
+    );
+  }
 
   return (
     <Layout>
@@ -113,7 +164,7 @@ export default function Products() {
           </div>
           <button
             onClick={() => setShowFilters(!showFilters)}
-            className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-sm transition-all"
+            className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-sm transition-all relative"
             style={{
               background: showFilters ? "rgba(255,181,71,0.12)" : "rgba(16,32,48,0.8)",
               color: showFilters ? "#FFB547" : "#A7B4C2",
@@ -121,6 +172,14 @@ export default function Products() {
             }}
           >
             <Filter size={15} />
+            {activeFilterCount > 0 && (
+              <span
+                className="absolute -top-1 -right-1 w-4 h-4 rounded-full flex items-center justify-center font-bold"
+                style={{ background: "#FFB547", color: "#07111B", fontSize: "9px" }}
+              >
+                {activeFilterCount}
+              </span>
+            )}
           </button>
           <div className="flex gap-1 p-1 rounded-xl" style={{ background: "rgba(16,32,48,0.8)", border: "1px solid rgba(20,216,255,0.08)" }}>
             <ViewBtn mode="grid" icon={Grid3X3} label="Grade" />
@@ -139,11 +198,12 @@ export default function Products() {
               className="mb-4 overflow-hidden"
             >
               <div
-                className="p-4 rounded-xl flex flex-wrap gap-4"
+                className="p-4 rounded-xl flex flex-wrap gap-5"
                 style={{ background: "rgba(16,32,48,0.6)", border: "1px solid rgba(20,216,255,0.08)" }}
               >
+                {/* Status filter */}
                 <div>
-                  <div className="text-xs font-semibold mb-2" style={{ color: "#A7B4C2" }}>STATUS</div>
+                  <div className="text-xs font-semibold mb-2" style={{ color: "#A7B4C2", letterSpacing: "0.06em" }}>STATUS</div>
                   <div className="flex gap-1.5 flex-wrap">
                     {STATUS_OPTIONS.map((s) => (
                       <button
@@ -161,9 +221,37 @@ export default function Products() {
                     ))}
                   </div>
                 </div>
+
+                {/* Quantity type filter */}
+                <div>
+                  <div className="text-xs font-semibold mb-2" style={{ color: "#A7B4C2", letterSpacing: "0.06em" }}>TIPO DE CONTROLE</div>
+                  <div className="flex gap-1.5 flex-wrap">
+                    {QTYPE_OPTIONS.map((q) => {
+                      const color = q.value ? getQuantityTypeBadgeColor(q.value) : "#14D8FF";
+                      const selected = qtypeFilter === q.value;
+                      return (
+                        <button
+                          key={q.value}
+                          onClick={() => setQtypeFilter(q.value)}
+                          className="px-3 py-1 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5"
+                          style={{
+                            background: selected ? `${color}18` : "rgba(20,216,255,0.04)",
+                            color: selected ? color : "#A7B4C2",
+                            border: selected ? `1px solid ${color}40` : "1px solid transparent",
+                          }}
+                        >
+                          {q.icon && <q.icon size={10} />}
+                          {q.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Category filter */}
                 {categories && categories.length > 0 && (
                   <div>
-                    <div className="text-xs font-semibold mb-2" style={{ color: "#A7B4C2" }}>CATEGORIA</div>
+                    <div className="text-xs font-semibold mb-2" style={{ color: "#A7B4C2", letterSpacing: "0.06em" }}>CATEGORIA</div>
                     <div className="flex gap-1.5 flex-wrap">
                       <button
                         onClick={() => setCategoryFilter("")}
@@ -201,7 +289,7 @@ export default function Products() {
         {/* Products display */}
         {isLoading ? (
           <div className="flex items-center justify-center py-20">
-            <div className="w-8 h-8 rounded-full border-2 border-geo-blue border-t-transparent animate-spin" style={{ borderTopColor: "transparent", borderColor: "#14D8FF" }} />
+            <div className="w-8 h-8 rounded-full border-2 animate-spin" style={{ borderColor: "#14D8FF", borderTopColor: "transparent" }} />
           </div>
         ) : products.length === 0 ? (
           <motion.div
@@ -211,14 +299,14 @@ export default function Products() {
           >
             <Package size={48} style={{ color: "rgba(20,216,255,0.2)" }} className="mb-4" />
             <div className="text-white font-semibold mb-1">
-              {search || statusFilter || categoryFilter ? "Nenhum produto encontrado" : "Nenhum produto cadastrado"}
+              {search || statusFilter || categoryFilter || qtypeFilter ? "Nenhum produto encontrado" : "Nenhum produto cadastrado"}
             </div>
             <div className="text-sm mb-6" style={{ color: "#A7B4C2" }}>
-              {search || statusFilter || categoryFilter
+              {search || statusFilter || categoryFilter || qtypeFilter
                 ? "Tente outros filtros de busca"
                 : "Comece cadastrando seu primeiro produto"}
             </div>
-            {!(search || statusFilter || categoryFilter) && (
+            {!(search || statusFilter || categoryFilter || qtypeFilter) && (
               <Link href="/products/new">
                 <button
                   className="flex items-center gap-2 px-5 py-2.5 rounded-xl font-display font-semibold text-sm"
@@ -245,17 +333,12 @@ export default function Products() {
                     boxShadow: "0 2px 12px rgba(0,0,0,0.2)",
                   }}
                 >
-                  {/* Image */}
                   <div
                     className="w-full aspect-square flex items-center justify-center relative"
                     style={{ background: "rgba(7,17,27,0.6)" }}
                   >
                     {p.images && p.images.length > 0 ? (
-                      <img
-                        src={p.images[0]}
-                        alt={p.name}
-                        className="w-full h-full object-cover"
-                      />
+                      <img src={p.images[0]} alt={p.name} className="w-full h-full object-cover" />
                     ) : (
                       <Package size={32} style={{ color: "rgba(20,216,255,0.15)" }} />
                     )}
@@ -265,10 +348,13 @@ export default function Products() {
                   </div>
                   <div className="p-3">
                     <div className="text-sm font-semibold text-white truncate mb-0.5">{p.name}</div>
-                    <div className="text-xs" style={{ color: "#A7B4C2" }}>{p.code}</div>
-                    <div className="flex items-center justify-between mt-2">
-                      <div className="font-display font-bold text-sm" style={{ color: "#14D8FF" }}>
-                        {p.quantity} un.
+                    <div className="flex items-center justify-between mb-1.5">
+                      <span className="text-xs" style={{ color: "#A7B4C2" }}>{p.code}</span>
+                      <QTypeBadge type={(p as any).quantityType ?? "unit"} />
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <div className="font-display font-bold text-xs truncate" style={{ color: "#14D8FF", maxWidth: "70%" }}>
+                        {getQtyDisplay(p)}
                       </div>
                       {p.price && (
                         <div className="text-xs" style={{ color: "#A7B4C2" }}>
@@ -307,27 +393,23 @@ export default function Products() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="text-sm font-semibold text-white truncate">{p.name}</div>
-                    <div className="flex items-center gap-2 mt-0.5">
+                    <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                       <span className="text-xs" style={{ color: "#A7B4C2" }}>{p.code}</span>
                       {p.categoryName && (
-                        <span
-                          className="text-xs px-1.5 py-0.5 rounded"
-                          style={{ background: "rgba(20,216,255,0.08)", color: "#5CE1E6" }}
-                        >
+                        <span className="text-xs px-1.5 py-0.5 rounded" style={{ background: "rgba(20,216,255,0.08)", color: "#5CE1E6" }}>
                           {p.categoryName}
                         </span>
                       )}
+                      <QTypeBadge type={(p as any).quantityType ?? "unit"} />
                     </div>
                   </div>
                   <div className="flex items-center gap-4">
-                    <div className="text-right">
-                      <div className="font-display font-bold text-sm text-white">{p.quantity}</div>
-                      <div className="text-xs" style={{ color: "#A7B4C2" }}>un.</div>
+                    <div className="text-right hidden sm:block max-w-[120px]">
+                      <div className="font-display font-bold text-sm text-white truncate">{getQtyDisplay(p)}</div>
                     </div>
                     {p.price && (
-                      <div className="text-right hidden sm:block">
+                      <div className="text-right hidden md:block">
                         <div className="text-sm text-white">{formatCurrency(p.price)}</div>
-                        <div className="text-xs" style={{ color: "#A7B4C2" }}>unit.</div>
                       </div>
                     )}
                     <StatusBadge status={p.status ?? "empty"} />
@@ -366,10 +448,13 @@ export default function Products() {
                     <div className="font-semibold text-white text-sm truncate">{p.name}</div>
                     <div className="text-xs font-mono mt-0.5" style={{ color: "#14D8FF" }}>{p.code}</div>
                     <div className="flex items-center justify-between mt-2">
-                      <div className="font-display font-bold text-lg text-white">{p.quantity}
-                        <span className="text-xs font-normal ml-1" style={{ color: "#A7B4C2" }}>un.</span>
+                      <div className="font-display font-bold text-sm text-white truncate max-w-[120px]">
+                        {getQtyDisplay(p)}
                       </div>
-                      <StatusBadge status={p.status ?? "empty"} size="md" />
+                      <div className="flex items-center gap-1.5">
+                        <QTypeBadge type={(p as any).quantityType ?? "unit"} />
+                        <StatusBadge status={p.status ?? "empty"} size="md" />
+                      </div>
                     </div>
                   </div>
                 </motion.div>

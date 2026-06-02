@@ -1,7 +1,7 @@
 import { useLocation, Link } from "wouter";
 import { cn } from "@/lib/utils";
 import {
-  LayoutDashboard, Package, ClipboardList, Tag, LogOut, Menu, X
+  LayoutDashboard, Package, ClipboardList, Tag, LogOut, Menu, X, FileBarChart2
 } from "lucide-react";
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -9,6 +9,7 @@ import { motion, AnimatePresence } from "framer-motion";
 const NAV_ITEMS = [
   { href: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
   { href: "/products", icon: Package, label: "Produtos" },
+  { href: "/reports", icon: FileBarChart2, label: "Relatórios" },
   { href: "/audit", icon: ClipboardList, label: "Auditoria" },
   { href: "/categories", icon: Tag, label: "Categorias" },
 ];
@@ -276,15 +277,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
           return (
             <Link key={item.href} href={item.href} className="flex-1">
               <div
-                className="flex flex-col items-center justify-center py-2.5 gap-0.5 cursor-pointer transition-all"
+                className="flex flex-col items-center justify-center py-2 gap-0.5 cursor-pointer transition-all"
                 style={{ color: active ? "#14D8FF" : "#8A9BB0" }}
               >
-                <item.icon size={19} />
+                <item.icon size={18} />
                 <span
                   style={{
-                    fontSize: "8.5px",
+                    fontSize: "7.5px",
                     fontWeight: 700,
-                    letterSpacing: "0.06em",
+                    letterSpacing: "0.05em",
                     textTransform: "uppercase",
                   }}
                 >

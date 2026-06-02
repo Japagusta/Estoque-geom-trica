@@ -11,6 +11,7 @@ import ProductDetail from "@/pages/ProductDetail";
 import ProductForm from "@/pages/ProductForm";
 import Audit from "@/pages/Audit";
 import Categories from "@/pages/Categories";
+import Reports from "@/pages/Reports";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -21,8 +22,6 @@ const queryClient = new QueryClient({
     },
   },
 });
-
-const PROTECTED_PATHS = ["/dashboard", "/products", "/audit", "/categories"];
 
 function checkAuth(): Promise<boolean> {
   return fetch("/api/auth/me", { credentials: "include" })
@@ -88,6 +87,7 @@ function AppRoutes() {
       <Route path="/products/:id/edit" component={() => <ProductForm />} />
       <Route path="/products/:id" component={ProductDetail} />
       <Route path="/products" component={Products} />
+      <Route path="/reports" component={Reports} />
       <Route path="/audit" component={Audit} />
       <Route path="/categories" component={Categories} />
       <Route>

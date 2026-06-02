@@ -5,6 +5,7 @@
  * Geométrica Stock Pro API
  * OpenAPI spec version: 0.1.0
  */
+import type { ProductInputQuantityType } from './productInputQuantityType';
 
 export interface ProductInput {
   name: string;
@@ -24,4 +25,9 @@ export interface ProductInput {
   /** @nullable */
   expiresAt?: string | null;
   images?: string[];
+  quantityType?: ProductInputQuantityType;
+  /** @nullable */
+  quantityText?: string | null;
+  /** @nullable */
+  quantityDecimal?: number | null;
 }

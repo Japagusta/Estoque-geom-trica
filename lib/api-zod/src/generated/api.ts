@@ -80,7 +80,7 @@ export const DeleteCategoryParams = zod.object({
 export const ListProductsQueryParams = zod.object({
   "search": zod.coerce.string().optional(),
   "categoryId": zod.coerce.number().nullish(),
-  "status": zod.enum(['healthy', 'medium', 'critical', 'empty']).optional()
+  "status": zod.enum(['healthy', 'medium', 'critical', 'empty', 'approximate']).optional()
 })
 
 export const ListProductsResponseItem = zod.object({
@@ -97,7 +97,10 @@ export const ListProductsResponseItem = zod.object({
   "supplier": zod.string().nullish(),
   "expiresAt": zod.string().nullish(),
   "images": zod.array(zod.string()).optional(),
-  "status": zod.enum(['healthy', 'medium', 'critical', 'empty']).optional(),
+  "status": zod.enum(['healthy', 'medium', 'critical', 'empty', 'approximate']).optional(),
+  "quantityType": zod.enum(['unit', 'approximate', 'pallet']).optional(),
+  "quantityText": zod.string().nullish(),
+  "quantityDecimal": zod.number().nullish(),
   "createdAt": zod.string(),
   "updatedAt": zod.string()
 })
@@ -118,7 +121,10 @@ export const CreateProductBody = zod.object({
   "observations": zod.string().nullish(),
   "supplier": zod.string().nullish(),
   "expiresAt": zod.string().nullish(),
-  "images": zod.array(zod.string()).optional()
+  "images": zod.array(zod.string()).optional(),
+  "quantityType": zod.enum(['unit', 'approximate', 'pallet']).optional(),
+  "quantityText": zod.string().nullish(),
+  "quantityDecimal": zod.number().nullish()
 })
 
 
@@ -143,7 +149,10 @@ export const GetProductResponse = zod.object({
   "supplier": zod.string().nullish(),
   "expiresAt": zod.string().nullish(),
   "images": zod.array(zod.string()).optional(),
-  "status": zod.enum(['healthy', 'medium', 'critical', 'empty']).optional(),
+  "status": zod.enum(['healthy', 'medium', 'critical', 'empty', 'approximate']).optional(),
+  "quantityType": zod.enum(['unit', 'approximate', 'pallet']).optional(),
+  "quantityText": zod.string().nullish(),
+  "quantityDecimal": zod.number().nullish(),
   "createdAt": zod.string(),
   "updatedAt": zod.string()
 })
@@ -167,7 +176,10 @@ export const UpdateProductBody = zod.object({
   "observations": zod.string().nullish(),
   "supplier": zod.string().nullish(),
   "expiresAt": zod.string().nullish(),
-  "images": zod.array(zod.string()).optional()
+  "images": zod.array(zod.string()).optional(),
+  "quantityType": zod.enum(['unit', 'approximate', 'pallet']).optional(),
+  "quantityText": zod.string().nullish(),
+  "quantityDecimal": zod.number().nullish()
 })
 
 export const UpdateProductResponse = zod.object({
@@ -184,7 +196,10 @@ export const UpdateProductResponse = zod.object({
   "supplier": zod.string().nullish(),
   "expiresAt": zod.string().nullish(),
   "images": zod.array(zod.string()).optional(),
-  "status": zod.enum(['healthy', 'medium', 'critical', 'empty']).optional(),
+  "status": zod.enum(['healthy', 'medium', 'critical', 'empty', 'approximate']).optional(),
+  "quantityType": zod.enum(['unit', 'approximate', 'pallet']).optional(),
+  "quantityText": zod.string().nullish(),
+  "quantityDecimal": zod.number().nullish(),
   "createdAt": zod.string(),
   "updatedAt": zod.string()
 })
@@ -224,7 +239,10 @@ export const UpdateProductQuantityResponse = zod.object({
   "supplier": zod.string().nullish(),
   "expiresAt": zod.string().nullish(),
   "images": zod.array(zod.string()).optional(),
-  "status": zod.enum(['healthy', 'medium', 'critical', 'empty']).optional(),
+  "status": zod.enum(['healthy', 'medium', 'critical', 'empty', 'approximate']).optional(),
+  "quantityType": zod.enum(['unit', 'approximate', 'pallet']).optional(),
+  "quantityText": zod.string().nullish(),
+  "quantityDecimal": zod.number().nullish(),
   "createdAt": zod.string(),
   "updatedAt": zod.string()
 })

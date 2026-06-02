@@ -27,6 +27,7 @@ export function getStatusColor(status: string): string {
     case "healthy": return "#23C16B";
     case "medium": return "#FFB547";
     case "critical": return "#FF5C72";
+    case "approximate": return "#14D8FF";
     default: return "#A7B4C2";
   }
 }
@@ -37,8 +38,48 @@ export function getStatusLabel(status: string): string {
     case "medium": return "Médio";
     case "critical": return "Crítico";
     case "empty": return "Sem estoque";
+    case "approximate": return "Aproximado";
     default: return "Desconhecido";
   }
+}
+
+export type QuantityType = "unit" | "approximate" | "pallet";
+
+export function getQuantityTypeLabel(type: QuantityType | string | undefined | null): string {
+  switch (type) {
+    case "unit": return "Unidade";
+    case "approximate": return "Aproximado";
+    case "pallet": return "Pallet";
+    default: return "Unidade";
+  }
+}
+
+export function getQuantityTypeBadgeColor(type: QuantityType | string | undefined | null): string {
+  switch (type) {
+    case "unit": return "#14D8FF";
+    case "approximate": return "#FFB547";
+    case "pallet": return "#23C16B";
+    default: return "#14D8FF";
+  }
+}
+
+export function formatQuantityDisplay(
+  quantityType: string | undefined | null,
+  quantity: number,
+  quantityText: string | null | undefined,
+  quantityDecimal: number | null | undefined,
+): string {
+  const type = quantityType ?? "unit";
+  if (type === "approximate") {
+    return quantityText?.trim() || "Quantidade aproximada não informada";
+  }
+  if (type === "pallet") {
+    const val = quantityDecimal ?? 0;
+    const num = typeof val === "string" ? parseFloat(val) : val;
+    if (num === 1) return "1 pallet";
+    return `${num % 1 === 0 ? num.toFixed(0) : num.toFixed(1)} pallets`;
+  }
+  return `${quantity} ${quantity === 1 ? "unidade" : "unidades"}`;
 }
 
 export function fileToBase64(file: File): Promise<string> {
@@ -50,10 +91,6 @@ export function fileToBase64(file: File): Promise<string> {
   });
 }
 
-/**
- * Compresses an image file to JPEG, resizing to maxPx on the longest side.
- * Returns base64 data URL. Safe for mobile (canvas-based).
- */
 export function compressImage(
   file: File,
   maxPx = 1600,

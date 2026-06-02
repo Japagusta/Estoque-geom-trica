@@ -7,21 +7,26 @@ import {
   useListCategories, useUploadImage, useCreateCategory,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { compressImage } from "@/lib/utils";
+import { compressImage, getQuantityTypeLabel, getQuantityTypeBadgeColor } from "@/lib/utils";
 import { toast } from "sonner";
 import {
-  ArrowLeft, Upload, X, Plus, Loader2, Save, ImageIcon, CheckCircle2, AlertCircle
+  ArrowLeft, Upload, X, Plus, Loader2, ImageIcon, AlertCircle,
+  Hash, Layers, AlignLeft
 } from "lucide-react";
 import { Link } from "wouter";
+
+type QType = "unit" | "approximate" | "pallet";
 
 interface FormData {
   name: string; code: string; categoryId: string;
   price: string; quantity: string; minQuantity: string;
+  quantityType: QType; quantityText: string; quantityDecimal: string;
   description: string; observations: string; supplier: string; expiresAt: string;
 }
 
 const EMPTY_FORM: FormData = {
   name: "", code: "", categoryId: "", price: "", quantity: "0", minQuantity: "5",
+  quantityType: "unit", quantityText: "", quantityDecimal: "0",
   description: "", observations: "", supplier: "", expiresAt: "",
 };
 
@@ -29,6 +34,27 @@ type UploadSlot =
   | { kind: "done"; url: string }
   | { kind: "uploading"; name: string; id: string }
   | { kind: "error"; name: string; id: string; message: string };
+
+const QT_OPTIONS: { type: QType; icon: React.FC<{ size?: number; color?: string }>; title: string; desc: string }[] = [
+  {
+    type: "unit",
+    icon: ({ size = 18, color }) => <Hash size={size} color={color} />,
+    title: "Unidade",
+    desc: "Por peça, pacote ou item",
+  },
+  {
+    type: "approximate",
+    icon: ({ size = 18, color }) => <AlignLeft size={size} color={color} />,
+    title: "Aproximado",
+    desc: "Descrição livre de quantidade",
+  },
+  {
+    type: "pallet",
+    icon: ({ size = 18, color }) => <Layers size={size} color={color} />,
+    title: "Pallet",
+    desc: "Quantidade em pallets (decimal)",
+  },
+];
 
 export default function ProductForm() {
   const params = useParams<{ id?: string }>();
@@ -65,7 +91,10 @@ export default function ProductForm() {
         categoryId: product.categoryId ? String(product.categoryId) : "",
         price: product.price ? String(product.price) : "",
         quantity: String(product.quantity),
-        minQuantity: String(product.minQuantity),
+        minQuantity: String(product.minQuantity ?? 5),
+        quantityType: ((product as any).quantityType ?? "unit") as QType,
+        quantityText: (product as any).quantityText ?? "",
+        quantityDecimal: (product as any).quantityDecimal ? String((product as any).quantityDecimal) : "0",
         description: product.description ?? "",
         observations: product.observations ?? "",
         supplier: product.supplier ?? "",
@@ -85,31 +114,26 @@ export default function ProductForm() {
     if (!files || files.length === 0) return;
     const fileArr = Array.from(files);
 
-    // Validate types
     const invalid = fileArr.filter((f) => !f.type.startsWith("image/"));
     if (invalid.length > 0) {
       toast.error(`Arquivo inválido: ${invalid[0].name}. Apenas imagens são aceitas.`);
       return;
     }
 
-    // Validate sizes (50MB raw — after compression will be much smaller)
     const tooLarge = fileArr.filter((f) => f.size > 50 * 1024 * 1024);
     if (tooLarge.length > 0) {
       toast.error(`Arquivo muito grande: ${tooLarge[0].name}`);
       return;
     }
 
-    // Clear input so same file can be re-selected
     if (fileInputRef.current) fileInputRef.current.value = "";
 
-    // Add pending slots immediately so user sees progress
     const pendingIds = fileArr.map(() => crypto.randomUUID());
     setSlots((prev) => [
       ...prev,
       ...fileArr.map((f, i): UploadSlot => ({ kind: "uploading", name: f.name, id: pendingIds[i] })),
     ]);
 
-    // Upload all concurrently
     await Promise.allSettled(
       fileArr.map(async (file, i) => {
         const slotId = pendingIds[i];
@@ -161,25 +185,46 @@ export default function ProductForm() {
       toast.error("Nome e código são obrigatórios");
       return;
     }
+    if (form.quantityType === "approximate" && !form.quantityText.trim()) {
+      toast.error("Informe a quantidade aproximada");
+      return;
+    }
     if (uploadingCount > 0) {
       toast.error("Aguarde o upload das imagens terminar");
       return;
     }
     setSaving(true);
     try {
-      const data = {
+      const qType = form.quantityType;
+      const data: any = {
         name: form.name.trim(),
         code: form.code.trim().toUpperCase(),
         categoryId: form.categoryId ? Number(form.categoryId) : null,
         price: form.price ? Number(form.price) : null,
-        quantity: Number(form.quantity) || 0,
-        minQuantity: Number(form.minQuantity) || 5,
+        quantityType: qType,
         description: form.description || null,
         observations: form.observations || null,
         supplier: form.supplier || null,
         expiresAt: form.expiresAt || null,
         images,
       };
+
+      if (qType === "unit") {
+        data.quantity = Number(form.quantity) || 0;
+        data.minQuantity = Number(form.minQuantity) || 5;
+        data.quantityText = null;
+        data.quantityDecimal = null;
+      } else if (qType === "approximate") {
+        data.quantity = 0;
+        data.minQuantity = Number(form.minQuantity) || 5;
+        data.quantityText = form.quantityText.trim() || null;
+        data.quantityDecimal = null;
+      } else if (qType === "pallet") {
+        data.quantity = 0;
+        data.minQuantity = Number(form.minQuantity) || 1;
+        data.quantityText = null;
+        data.quantityDecimal = parseFloat(form.quantityDecimal) || 0;
+      }
 
       if (isEdit && productId) {
         await updateProduct.mutateAsync({ id: productId, data });
@@ -223,7 +268,7 @@ export default function ProductForm() {
     },
   };
 
-  const label = (text: string) => (
+  const label = (text: string, required = false) => (
     <span
       style={{
         display: "block",
@@ -235,7 +280,7 @@ export default function ProductForm() {
         marginBottom: "6px",
       }}
     >
-      {text}
+      {text}{required && <span style={{ color: "#FF5C72", marginLeft: "3px" }}>*</span>}
     </span>
   );
 
@@ -246,6 +291,9 @@ export default function ProductForm() {
     padding: "20px",
     marginBottom: "12px",
   };
+
+  const qType = form.quantityType;
+  const qtColor = getQuantityTypeBadgeColor(qType);
 
   return (
     <Layout>
@@ -275,6 +323,7 @@ export default function ProductForm() {
         </motion.div>
 
         <form onSubmit={handleSubmit} noValidate>
+
           {/* ── IMAGENS ── */}
           <motion.div
             initial={{ opacity: 0, y: 12 }}
@@ -309,12 +358,7 @@ export default function ProductForm() {
                   >
                     {slot.kind === "done" && (
                       <>
-                        <img
-                          src={slot.url}
-                          alt=""
-                          className="w-full h-full object-cover"
-                          loading="lazy"
-                        />
+                        <img src={slot.url} alt="" className="w-full h-full object-cover" loading="lazy" />
                         {i === 0 && (
                           <div
                             className="absolute bottom-0 left-0 right-0 text-center text-white"
@@ -333,17 +377,12 @@ export default function ProductForm() {
                         </button>
                       </>
                     )}
-
                     {slot.kind === "uploading" && (
-                      <div
-                        className="w-full h-full flex flex-col items-center justify-center gap-1"
-                        style={{ background: "rgba(20,216,255,0.06)" }}
-                      >
+                      <div className="w-full h-full flex flex-col items-center justify-center gap-1" style={{ background: "rgba(20,216,255,0.06)" }}>
                         <Loader2 size={18} className="animate-spin" style={{ color: "#14D8FF" }} />
                         <span style={{ fontSize: "8px", color: "#8A9BB0" }}>Enviando</span>
                       </div>
                     )}
-
                     {slot.kind === "error" && (
                       <div
                         className="w-full h-full flex flex-col items-center justify-center gap-1 cursor-pointer"
@@ -360,21 +399,14 @@ export default function ProductForm() {
                 ))}
               </AnimatePresence>
 
-              {/* Add button */}
               <label
                 className="w-20 h-20 rounded-xl flex flex-col items-center justify-center cursor-pointer transition-all active:scale-95 flex-shrink-0"
-                style={{
-                  border: "2px dashed rgba(20,216,255,0.2)",
-                  color: "#14D8FF",
-                  background: "rgba(20,216,255,0.03)",
-                }}
+                style={{ border: "2px dashed rgba(20,216,255,0.2)", color: "#14D8FF", background: "rgba(20,216,255,0.03)" }}
                 onMouseEnter={(e) => (e.currentTarget.style.borderColor = "rgba(20,216,255,0.5)")}
                 onMouseLeave={(e) => (e.currentTarget.style.borderColor = "rgba(20,216,255,0.2)")}
               >
                 <Upload size={18} />
-                <span style={{ fontSize: "9px", marginTop: "4px", fontWeight: 600, letterSpacing: "0.04em" }}>
-                  ADICIONAR
-                </span>
+                <span style={{ fontSize: "9px", marginTop: "4px", fontWeight: 600, letterSpacing: "0.04em" }}>ADICIONAR</span>
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -388,7 +420,7 @@ export default function ProductForm() {
 
             {slots.length === 0 && (
               <p className="mt-2 text-xs" style={{ color: "rgba(138,155,176,0.5)" }}>
-                A primeira imagem será a capa do produto. Suporte a múltiplas imagens.
+                A primeira imagem será a capa. Suporte a múltiplas imagens.
               </p>
             )}
             {hasErrors && (
@@ -407,7 +439,7 @@ export default function ProductForm() {
           >
             <div className="space-y-4">
               <div>
-                {label("Nome do Produto *")}
+                {label("Nome do Produto", true)}
                 <input
                   value={form.name}
                   onChange={set("name")}
@@ -420,7 +452,7 @@ export default function ProductForm() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  {label("Código *")}
+                  {label("Código", true)}
                   <input
                     value={form.code}
                     onChange={set("code")}
@@ -445,39 +477,175 @@ export default function ProductForm() {
                   />
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  {label("Quantidade *")}
-                  <input
-                    type="number"
-                    min="0"
-                    value={form.quantity}
-                    onChange={set("quantity")}
-                    style={inputBase}
+            </div>
+          </motion.div>
+
+          {/* ── TIPO DE CONTROLE ── */}
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.11 }}
+            style={sectionStyle}
+          >
+            {label("Tipo de Controle")}
+
+            {/* Radio cards */}
+            <div className="grid grid-cols-3 gap-2 mb-4">
+              {QT_OPTIONS.map((opt) => {
+                const selected = form.quantityType === opt.type;
+                const color = getQuantityTypeBadgeColor(opt.type);
+                return (
+                  <button
+                    key={opt.type}
+                    type="button"
+                    onClick={() => setForm((f) => ({ ...f, quantityType: opt.type }))}
+                    className="flex flex-col items-center gap-1.5 py-3 px-2 rounded-xl transition-all active:scale-97"
+                    style={{
+                      background: selected ? `${color}12` : "rgba(255,255,255,0.02)",
+                      border: selected ? `1.5px solid ${color}50` : "1.5px solid rgba(255,255,255,0.06)",
+                      boxShadow: selected ? `0 2px 12px ${color}10` : "none",
+                    }}
+                  >
+                    <opt.icon size={18} color={selected ? color : "#8A9BB0"} />
+                    <div
+                      style={{
+                        fontSize: "10px",
+                        fontWeight: 700,
+                        letterSpacing: "0.04em",
+                        color: selected ? color : "#8A9BB0",
+                        textTransform: "uppercase",
+                      }}
+                    >
+                      {opt.title}
+                    </div>
+                    <div
+                      style={{
+                        fontSize: "9px",
+                        color: selected ? `${color}99` : "rgba(138,155,176,0.5)",
+                        textAlign: "center",
+                        lineHeight: "1.3",
+                      }}
+                    >
+                      {opt.desc}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Conditional quantity fields */}
+            <AnimatePresence mode="wait">
+              {qType === "unit" && (
+                <motion.div
+                  key="unit"
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.18 }}
+                  className="grid grid-cols-2 gap-3"
+                >
+                  <div>
+                    {label("Quantidade", true)}
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min="0"
+                      value={form.quantity}
+                      onChange={set("quantity")}
+                      style={inputBase}
+                      {...focusProps}
+                      placeholder="0"
+                      required
+                    />
+                  </div>
+                  <div>
+                    {label("Quantidade Mínima")}
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min="0"
+                      value={form.minQuantity}
+                      onChange={set("minQuantity")}
+                      style={inputBase}
+                      {...focusProps}
+                      placeholder="5"
+                    />
+                  </div>
+                </motion.div>
+              )}
+
+              {qType === "approximate" && (
+                <motion.div
+                  key="approximate"
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.18 }}
+                >
+                  {label("Quantidade Aproximada", true)}
+                  <textarea
+                    value={form.quantityText}
+                    onChange={set("quantityText")}
+                    rows={2}
+                    style={{ ...inputBase, resize: "vertical" as any }}
                     {...focusProps}
+                    placeholder="Ex: aproximadamente 200 unidades, cerca de 2 toneladas..."
                     required
                   />
-                </div>
-                <div>
-                  {label("Qtde. Mínima")}
-                  <input
-                    type="number"
-                    min="0"
-                    value={form.minQuantity}
-                    onChange={set("minQuantity")}
-                    style={inputBase}
-                    {...focusProps}
-                  />
-                </div>
-              </div>
-            </div>
+                  <p className="mt-1.5 text-xs" style={{ color: "rgba(138,155,176,0.5)" }}>
+                    Descrição livre — use o texto que melhor representa a quantidade real.
+                  </p>
+                </motion.div>
+              )}
+
+              {qType === "pallet" && (
+                <motion.div
+                  key="pallet"
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.18 }}
+                  className="grid grid-cols-2 gap-3"
+                >
+                  <div>
+                    {label("Quantidade em Pallets", true)}
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      min="0"
+                      step="0.1"
+                      value={form.quantityDecimal}
+                      onChange={set("quantityDecimal")}
+                      style={inputBase}
+                      {...focusProps}
+                      placeholder="0.0"
+                      required
+                    />
+                  </div>
+                  <div>
+                    {label("Mínimo em Pallets")}
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      min="0"
+                      step="0.5"
+                      value={form.minQuantity}
+                      onChange={set("minQuantity")}
+                      style={inputBase}
+                      {...focusProps}
+                      placeholder="1"
+                    />
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </motion.div>
 
           {/* ── CATEGORIA ── */}
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.12 }}
+            transition={{ delay: 0.14 }}
             style={sectionStyle}
           >
             {label("Categoria")}
@@ -512,11 +680,7 @@ export default function ProductForm() {
                 onClick={handleAddCategory}
                 disabled={addingCat || !newCatName.trim()}
                 className="px-3 py-2 rounded-lg flex items-center gap-1 text-sm font-semibold transition-opacity disabled:opacity-40"
-                style={{
-                  background: "rgba(20,216,255,0.08)",
-                  color: "#14D8FF",
-                  border: "1px solid rgba(20,216,255,0.15)",
-                }}
+                style={{ background: "rgba(20,216,255,0.08)", color: "#14D8FF", border: "1px solid rgba(20,216,255,0.15)" }}
               >
                 {addingCat ? <Loader2 size={13} className="animate-spin" /> : <Plus size={13} />}
               </button>
@@ -527,7 +691,7 @@ export default function ProductForm() {
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.16 }}
+            transition={{ delay: 0.17 }}
             style={sectionStyle}
           >
             <div className="space-y-4">
@@ -601,11 +765,19 @@ export default function ProductForm() {
             }}
           >
             {saving ? (
-              <><Loader2 size={17} className="animate-spin" /> Salvando...</>
+              <>
+                <Loader2 size={16} className="animate-spin" />
+                {isEdit ? "Salvando..." : "Cadastrando..."}
+              </>
             ) : uploadingCount > 0 ? (
-              <><Loader2 size={17} className="animate-spin" /> Aguardando imagens...</>
+              <>
+                <Loader2 size={16} className="animate-spin" />
+                Aguardando imagens...
+              </>
             ) : (
-              <><Save size={17} /> {isEdit ? "Salvar Alterações" : "Cadastrar Produto"}</>
+              <>
+                {isEdit ? "Salvar Alterações" : "Cadastrar Produto"}
+              </>
             )}
           </motion.button>
         </form>

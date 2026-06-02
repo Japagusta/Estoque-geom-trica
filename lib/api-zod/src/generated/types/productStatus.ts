@@ -14,4 +14,5 @@ export const ProductStatus = {
   medium: 'medium',
   critical: 'critical',
   empty: 'empty',
+  approximate: 'approximate',
 } as const;

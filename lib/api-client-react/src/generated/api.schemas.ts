@@ -46,6 +46,16 @@ export const ProductStatus = {
   medium: 'medium',
   critical: 'critical',
   empty: 'empty',
+  approximate: 'approximate',
+} as const;
+
+export type ProductQuantityType = typeof ProductQuantityType[keyof typeof ProductQuantityType];
+
+
+export const ProductQuantityType = {
+  unit: 'unit',
+  approximate: 'approximate',
+  pallet: 'pallet',
 } as const;
 
 export interface Product {
@@ -70,9 +80,23 @@ export interface Product {
   expiresAt?: string | null;
   images?: string[];
   status?: ProductStatus;
+  quantityType?: ProductQuantityType;
+  /** @nullable */
+  quantityText?: string | null;
+  /** @nullable */
+  quantityDecimal?: number | null;
   createdAt: string;
   updatedAt: string;
 }
+
+export type ProductInputQuantityType = typeof ProductInputQuantityType[keyof typeof ProductInputQuantityType];
+
+
+export const ProductInputQuantityType = {
+  unit: 'unit',
+  approximate: 'approximate',
+  pallet: 'pallet',
+} as const;
 
 export interface ProductInput {
   name: string;
@@ -92,7 +116,21 @@ export interface ProductInput {
   /** @nullable */
   expiresAt?: string | null;
   images?: string[];
+  quantityType?: ProductInputQuantityType;
+  /** @nullable */
+  quantityText?: string | null;
+  /** @nullable */
+  quantityDecimal?: number | null;
 }
+
+export type ProductUpdateQuantityType = typeof ProductUpdateQuantityType[keyof typeof ProductUpdateQuantityType];
+
+
+export const ProductUpdateQuantityType = {
+  unit: 'unit',
+  approximate: 'approximate',
+  pallet: 'pallet',
+} as const;
 
 export interface ProductUpdate {
   name?: string;
@@ -112,6 +150,11 @@ export interface ProductUpdate {
   /** @nullable */
   expiresAt?: string | null;
   images?: string[];
+  quantityType?: ProductUpdateQuantityType;
+  /** @nullable */
+  quantityText?: string | null;
+  /** @nullable */
+  quantityDecimal?: number | null;
 }
 
 export interface QuantityUpdate {
@@ -179,6 +222,7 @@ export const ListProductsStatus = {
   medium: 'medium',
   critical: 'critical',
   empty: 'empty',
+  approximate: 'approximate',
 } as const;
 
 export type ListAuditParams = {

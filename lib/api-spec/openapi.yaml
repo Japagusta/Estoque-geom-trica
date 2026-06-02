@@ -157,7 +157,7 @@ paths:
           in: query
           schema:
             type: string
-            enum: [healthy, medium, critical, empty]
+            enum: [healthy, medium, critical, empty, approximate]
       responses:
         "200":
           description: List of products
@@ -461,7 +461,14 @@ components:
             type: string
         status:
           type: string
-          enum: [healthy, medium, critical, empty]
+          enum: [healthy, medium, critical, empty, approximate]
+        quantityType:
+          type: string
+          enum: [unit, approximate, pallet]
+        quantityText:
+          type: ["string", "null"]
+        quantityDecimal:
+          type: ["number", "null"]
         createdAt:
           type: string
         updatedAt:
@@ -495,6 +502,13 @@ components:
           type: array
           items:
             type: string
+        quantityType:
+          type: string
+          enum: [unit, approximate, pallet]
+        quantityText:
+          type: ["string", "null"]
+        quantityDecimal:
+          type: ["number", "null"]
 
     ProductUpdate:
       type: object
@@ -523,6 +537,13 @@ components:
           type: array
           items:
             type: string
+        quantityType:
+          type: string
+          enum: [unit, approximate, pallet]
+        quantityText:
+          type: ["string", "null"]
+        quantityDecimal:
+          type: ["number", "null"]
 
     QuantityUpdate:
       type: object

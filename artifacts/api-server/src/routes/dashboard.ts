@@ -1,12 +1,27 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
 import { productsTable, categoriesTable, auditEntriesTable } from "@workspace/db";
-import { eq, desc, gte, count, sql } from "drizzle-orm";
+import { eq, desc, gte, count } from "drizzle-orm";
 import { requireAuth } from "./auth";
 
 const router = Router();
 
-function getStatus(quantity: number, minQuantity: number): string {
+function getStatus(
+  quantity: number,
+  minQuantity: number,
+  quantityType: string,
+  quantityDecimal: string | number | null,
+): string {
+  if (quantityType === "approximate") return "approximate";
+  if (quantityType === "pallet") {
+    const d = quantityDecimal !== null && quantityDecimal !== undefined
+      ? parseFloat(String(quantityDecimal))
+      : 0;
+    if (d === 0) return "empty";
+    if (d <= minQuantity * 0.5) return "critical";
+    if (d <= minQuantity) return "medium";
+    return "healthy";
+  }
   if (quantity === 0) return "empty";
   if (quantity <= minQuantity * 0.5) return "critical";
   if (quantity <= minQuantity) return "medium";
@@ -25,14 +40,19 @@ router.get("/dashboard/metrics", requireAuth, async (_req, res) => {
     let totalValue = 0;
 
     for (const p of products) {
-      const status = getStatus(p.quantity, p.minQuantity);
+      const status = getStatus(p.quantity, p.minQuantity, p.quantityType ?? "unit", p.quantityDecimal);
       if (status === "empty") emptyProducts++;
       else if (status === "critical") criticalProducts++;
       else if (status === "medium") mediumProducts++;
       else healthyProducts++;
 
-      if (p.price && p.quantity > 0) {
-        totalValue += parseFloat(p.price) * p.quantity;
+      if (p.price) {
+        const qType = p.quantityType ?? "unit";
+        if (qType === "unit" && p.quantity > 0) {
+          totalValue += parseFloat(p.price) * p.quantity;
+        } else if (qType === "pallet" && p.quantityDecimal) {
+          totalValue += parseFloat(p.price) * parseFloat(String(p.quantityDecimal));
+        }
       }
     }
 
@@ -108,10 +128,20 @@ router.get("/dashboard/top-products", requireAuth, async (_req, res) => {
         code: productsTable.code,
         quantity: productsTable.quantity,
         minQuantity: productsTable.minQuantity,
+        quantityType: productsTable.quantityType,
+        quantityDecimal: productsTable.quantityDecimal,
       })
       .from(auditEntriesTable)
       .innerJoin(productsTable, eq(auditEntriesTable.productId, productsTable.id))
-      .groupBy(auditEntriesTable.productId, productsTable.name, productsTable.code, productsTable.quantity, productsTable.minQuantity)
+      .groupBy(
+        auditEntriesTable.productId,
+        productsTable.name,
+        productsTable.code,
+        productsTable.quantity,
+        productsTable.minQuantity,
+        productsTable.quantityType,
+        productsTable.quantityDecimal,
+      )
       .orderBy(desc(count(auditEntriesTable.id)))
       .limit(10);
 
@@ -122,7 +152,7 @@ router.get("/dashboard/top-products", requireAuth, async (_req, res) => {
         code: r.code,
         movements: Number(r.movements),
         quantity: r.quantity,
-        status: getStatus(r.quantity, r.minQuantity),
+        status: getStatus(r.quantity, r.minQuantity, r.quantityType ?? "unit", r.quantityDecimal),
       }))
     );
   } catch (e) {
